@@ -19,14 +19,14 @@ export function UploadPanel({ busy, status, onSubmit }: Props) {
   };
 
   return (
-    <section className="surface" aria-labelledby="upload-title">
-      <div className="border-b border-line px-4 py-3">
+    <section className="glass rounded-[1.4rem]" aria-labelledby="upload-title">
+      <div className="border-b border-white/8 px-5 py-4">
         <p className="label-micro">Start a review</p>
         <h2 id="upload-title" className="mt-1 text-[17px] font-medium tracking-tight">
           Open an EEG recording
         </h2>
       </div>
-      <div className="px-4 py-4">
+      <div className="px-5 py-5">
         <p className="text-[13px] leading-relaxed text-muted">
           An event-marked <span className="num">.edf</span>, <span className="num">.fif</span> or{" "}
           <span className="num">.bdf</span> recording. The upload is stored unchanged and hashed before any stage reads
@@ -44,8 +44,8 @@ export function UploadPanel({ busy, status, onSubmit }: Props) {
             setDragging(false);
             accept(event.dataTransfer.files[0]);
           }}
-          className={`mt-4 flex cursor-pointer items-center justify-between gap-3 border border-dashed px-3 py-3 transition-colors ${
-            dragging ? "border-accent bg-accent/5" : "border-line hover:border-muted"
+          className={`mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-dashed px-4 py-4 transition-colors duration-500 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+            dragging ? "border-cyan bg-cyan/8" : "border-white/12 hover:border-white/25"
           }`}
           data-testid="upload-drop"
         >
@@ -67,7 +67,7 @@ export function UploadPanel({ busy, status, onSubmit }: Props) {
           type="button"
           disabled={busy}
           onClick={() => inputRef.current?.click()}
-          className="mt-3 w-full border border-accent bg-accent px-4 py-2.5 text-[13.5px] font-medium text-white transition-colors hover:bg-[#c42136] disabled:cursor-not-allowed disabled:opacity-50"
+          className="pill-primary mt-4 w-full justify-center !px-5 !py-3 disabled:cursor-not-allowed disabled:opacity-50"
           data-testid="upload-submit"
         >
           {busy ? "Analysing…" : "Start analysis"}

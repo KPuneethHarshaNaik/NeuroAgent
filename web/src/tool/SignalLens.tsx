@@ -45,8 +45,8 @@ export function SignalLens({ jobId, signalDone, quality }: Props) {
   const channels = lens.state === "ready" ? lens.preview.channels : [];
 
   return (
-    <section className="surface" aria-labelledby="lens-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line px-4 py-3">
+    <section className="glass rounded-[1.4rem]" aria-labelledby="lens-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-white/8 px-5 py-4">
         <div className="flex items-baseline gap-3">
           <h2 id="lens-title" className="text-[15px] font-medium tracking-tight">
             Signal Lens
@@ -64,7 +64,7 @@ export function SignalLens({ jobId, signalDone, quality }: Props) {
         ) : null}
       </div>
 
-      <div className="px-4 py-4">
+      <div className="px-5 py-5">
         {lens.state === "ready" ? (
           <>
             <div className="space-y-3" data-testid="lens-traces">
@@ -73,7 +73,7 @@ export function SignalLens({ jobId, signalDone, quality }: Props) {
               ))}
             </div>
             {!lens.preview.matched ? (
-              <p className="mt-3 border-l-2 border-accent pl-3 text-[12.5px] leading-relaxed text-muted">
+              <p className="mt-3 rounded-2xl border border-amber/25 bg-amber/8 px-4 py-3 text-[12.5px] leading-relaxed text-muted">
                 This montage does not expose {lens.preview.requested.join(", ")} by name, so the first three EEG channels
                 are shown instead. They are not the motor-cortex sites the classification rests on.
               </p>
@@ -82,7 +82,7 @@ export function SignalLens({ jobId, signalDone, quality }: Props) {
         ) : null}
 
         {quality ? (
-          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-line pt-4 sm:grid-cols-4" data-testid="lens-quality">
+          <dl className="mt-5 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-white/8 pt-4 sm:grid-cols-4" data-testid="lens-quality">
             <Field label="quality" value={quality.status} />
             <Field label="peak-to-peak" value={quality.peak_to_peak_uv == null ? "—" : `${quality.peak_to_peak_uv.toFixed(3)} µV`} />
             <Field label="amplitude limit" value={`${limit.toFixed(1)} µV`} />
@@ -123,10 +123,8 @@ function Trace({ name, values }: { name: string; values: number[] }) {
         aria-label={`${name}, cleaned signal, peak ${peak.toFixed(1)} microvolts`}
         role="img"
       >
-        {[TRACE_HEIGHT / 2].map((y) => (
-          <line key={y} x1="0" y1={y} x2="1000" y2={y} stroke="#1E262C" strokeWidth="1" vectorEffect="non-scaling-stroke" />
-        ))}
-        <path d={path} fill="none" stroke="#E4293F" strokeWidth="1.2" vectorEffect="non-scaling-stroke" />
+        <line x1="0" y1={TRACE_HEIGHT / 2} x2="1000" y2={TRACE_HEIGHT / 2} stroke="rgba(255,255,255,0.08)" strokeWidth="1" vectorEffect="non-scaling-stroke" />
+        <path d={path} fill="none" stroke="#5ee7f5" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
       </svg>
       <span className="num text-right text-[11px] text-muted">±{peak.toFixed(1)} µV</span>
     </div>

@@ -29,10 +29,10 @@ const STATE_LABEL: Record<NodeStatus, string> = { idle: "idle", working: "workin
 
 /** Hairline + accent, per the palette: idle is muted, working is the accent animating, failed is the accent. */
 const NODE_TONE: Record<NodeStatus, string> = {
-  idle: "border-dashed border-line bg-panel text-ink",
-  working: "border-solid border-accent bg-panel text-ink",
-  done: "border-solid border-line bg-panel text-ink",
-  failed: "border-solid border-accent bg-accent/10 text-ink",
+  idle: "border-dashed border-white/12 bg-white/[0.03] text-ink",
+  working: "border-solid border-cyan bg-cyan/8 text-ink animate-glow-working",
+  done: "border-solid border-emerald/40 bg-emerald/8 text-ink",
+  failed: "border-solid border-rose/60 bg-rose/10 text-ink",
 };
 
 export function PipelinePanel({ updates, jobId, reducedMotion }: Props) {
@@ -131,8 +131,8 @@ export function PipelinePanel({ updates, jobId, reducedMotion }: Props) {
   const selectedUpdate = selected ? nodes[selected].update : null;
 
   return (
-    <section className="surface" aria-labelledby="pipeline-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-line px-4 py-3">
+    <section className="glass rounded-[1.4rem]" aria-labelledby="pipeline-title">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-b border-white/8 px-5 py-4">
         <div className="flex items-baseline gap-3">
           <h2 id="pipeline-title" className="text-[15px] font-medium tracking-tight">
             Agent pipeline
@@ -146,7 +146,7 @@ export function PipelinePanel({ updates, jobId, reducedMotion }: Props) {
 
       <div
         ref={containerRef}
-        className="relative overflow-hidden border-t border-line"
+        className="relative overflow-hidden"
         style={{ height: plan.height }}
         data-testid="pipeline-canvas"
       >
@@ -160,7 +160,7 @@ export function PipelinePanel({ updates, jobId, reducedMotion }: Props) {
                 y1={link.start.y}
                 x2={link.end.x}
                 y2={link.end.y}
-                stroke={to === "done" ? "#3C4650" : to === "working" ? "#E4293F" : "#1E262C"}
+                stroke={to === "done" ? "#3ddc97" : to === "working" ? "#5ee7f5" : "rgba(255,255,255,0.14)"}
                 strokeWidth={2}
                 strokeDasharray={to === "idle" ? "4 5" : undefined}
               />
@@ -185,13 +185,13 @@ export function PipelinePanel({ updates, jobId, reducedMotion }: Props) {
 
         {token ? (
           <span
-            className="num pointer-events-none absolute z-20 max-w-[190px] truncate border bg-canvas px-2 py-[3px] text-[10px]"
+            className="num pointer-events-none absolute z-20 max-w-[190px] truncate rounded-full border bg-bg/90 px-2.5 py-1 text-[10px] backdrop-blur-md"
             style={{
               left: token.x,
               top: token.y,
               transform: "translate(-50%, -50%)",
-              borderColor: token.failed ? "#E4293F" : "#E4293F",
-              color: token.failed ? "#E4293F" : "#ECEFEE",
+              borderColor: token.failed ? "#ff5c7a" : "#5ee7f5",
+              color: token.failed ? "#ff5c7a" : "#f4f6fb",
             }}
             data-testid="handoff-token"
           >
@@ -201,10 +201,10 @@ export function PipelinePanel({ updates, jobId, reducedMotion }: Props) {
       </div>
 
       {selectedUpdate ? (
-        <div className="border-t border-line bg-panel-well px-4 py-3" data-testid="pipeline-json">
+        <div className="border-t border-white/8 bg-black/30 px-5 py-4" data-testid="pipeline-json">
           <div className="flex items-baseline justify-between gap-4">
             <p className="label-micro">{NODE_TITLE[selected!]} · raw AgentUpdate</p>
-            <button type="button" className="num text-[11px] text-muted hover:text-accent" onClick={() => setSelected(null)}>
+            <button type="button" className="num text-[11px] text-muted hover:text-cyan" onClick={() => setSelected(null)}>
               close
             </button>
           </div>
@@ -235,7 +235,6 @@ function PipelineNodeBox({
   register: (element: HTMLDivElement | null) => void;
 }) {
   const size = nodeSize(nodeKey);
-  const isOrigin = nodeKey === "origin";
   return (
     <div
       ref={register}
@@ -251,20 +250,20 @@ function PipelineNodeBox({
           onActivate();
         }
       }}
-      className={`absolute z-10 grid cursor-grab touch-none select-none content-start gap-1 border p-2.5 transition-colors ${NODE_TONE[runtime.status]} ${
-        selected ? "ring-1 ring-accent" : ""
-      } ${runtime.status === "working" && !isOrigin ? "animate-[pulseBorder_1.5s_ease-in-out_infinite]" : ""}`}
+      className={`absolute z-10 grid cursor-grab touch-none select-none content-start gap-1 rounded-2xl border p-2.5 transition-colors duration-500 ${NODE_TONE[runtime.status]} ${
+        selected ? "ring-1 ring-cyan" : ""
+      }`}
       style={{ left: `${position.fx * 100}%`, top: `${position.fy * 100}%`, width: size.width, height: size.height, transform: "translate(-50%, -50%)" }}
     >
       <div className="grid grid-cols-[20px_minmax(0,1fr)] items-center gap-1.5">
-        <span className="num grid size-[18px] place-items-center rounded-full border border-line text-[9px] text-muted">{NODE_STEP[nodeKey]}</span>
+        <span className="num grid size-[18px] place-items-center rounded-full border border-white/15 text-[9px] text-muted">{NODE_STEP[nodeKey]}</span>
         <strong className="truncate text-[12.5px] font-medium">{NODE_TITLE[nodeKey]}</strong>
       </div>
       <div className="flex items-baseline justify-between gap-2">
         <em className="num truncate text-[9px] not-italic tracking-wide text-muted">
           {runtime.status === "done" ? "✓ done" : STATE_LABEL[runtime.status]}
         </em>
-        {runtime.badge ? <span className="num shrink-0 border border-line px-1 text-[9px] text-muted">{runtime.badge}</span> : null}
+        {runtime.badge ? <span className="num shrink-0 rounded-full border border-white/12 px-1.5 text-[9px] text-muted">{runtime.badge}</span> : null}
       </div>
       <p className="line-clamp-2 text-[11px] leading-[1.35] text-muted" title={runtime.message}>
         {runtime.message || NODE_CAPTION[nodeKey]}

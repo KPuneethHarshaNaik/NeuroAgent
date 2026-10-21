@@ -45,7 +45,7 @@ class ClassificationReport(BaseModel):
     model: str
     reason_code: FailureCode | None = None
     reason: str | None = None
-    predicted_label: Literal["left_hand", "right_hand"] | None = None
+    predicted_label: str | None = None
     probabilities: dict[str, float] = Field(default_factory=dict)
     vote_counts: dict[str, int] = Field(default_factory=dict)
     agreement: float | None = None
@@ -53,6 +53,20 @@ class ClassificationReport(BaseModel):
     calibration: CalibrationInfo | None = None
     warnings: list[str] = Field(default_factory=list)
 
+
+# Every action the PhysioNet recordings can name, plus the older two-class labels.
+KNOWN_ACTION_LABELS = {
+    "left_hand",
+    "right_hand",
+    "actual_left_hand",
+    "actual_right_hand",
+    "imagined_left_hand",
+    "imagined_right_hand",
+    "actual_both_fists",
+    "actual_both_feet",
+    "imagined_both_fists",
+    "imagined_both_feet",
+}
 
 Decision = Literal["ACCEPT", "ACCEPT_WITH_WARNING", "RECHECK_QUALITY", "RETURN_UNCERTAIN", "REQUEST_HUMAN_REVIEW", "REJECT_INVALID_INPUT"]
 
@@ -87,13 +101,13 @@ class HumanReviewRequest(BaseModel):
 
     action: ReviewAction
     reviewer_comment: str = Field(default="", max_length=2_000)
-    approved_label: Literal["left_hand", "right_hand", "uncertain"] | None = None
+    approved_label: str | None = None
 
 
 class HumanReview(BaseModel):
     action: ReviewAction
     reviewer_comment: str
-    approved_label: Literal["left_hand", "right_hand", "uncertain"]
+    approved_label: str
     created_at: str
 
 

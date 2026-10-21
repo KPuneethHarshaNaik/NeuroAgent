@@ -11,6 +11,7 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader, Dataset
 
+from training.align import align_by_subject
 from training.fbcnet import FBCNet
 
 
@@ -131,7 +132,36 @@ def normalize_epochs(epochs: np.ndarray, train_indices: list[int], mode: str) ->
     raise ValueError(f"Unknown normalization {mode!r}")
 
 
-def train(data_dir: Path, model_path: Path, epochs_to_train: int = 100, batch_size: int = 64, seed: int = 7, learning_rate: float = 1e-3, weight_decay: float = 1e-4, bands: int = 4, spatial_filters: int = 8, task: str = "all_actions", normalization: str = "global_channel") -> dict:
+def subject_ids(manifest_path: Path, count: int) -> list[str]:
+    ids = [""] * count
+    with manifest_path.open(encoding="utf-8") as stream:
+        for row in csv.DictReader(stream):
+            ids[int(row["epoch_index"])] = row["subject_id"]
+    if any(not subject for subject in ids):
+        raise ValueError(f"{manifest_path} does not name a subject for every epoch.")
+    return ids
+
+
+def grouped_accuracy(matrix: np.ndarray, class_labels: dict[int, str]) -> dict[str, float]:
+    """Accuracy of the two questions folded inside the eight action names."""
+
+    def score(key) -> float:
+        names = sorted({key(class_labels[index]) for index in class_labels})
+        lookup = {name: index for index, name in enumerate(names)}
+        collapsed = np.zeros((len(names), len(names)), dtype=float)
+        for truth in range(matrix.shape[0]):
+            for guess in range(matrix.shape[1]):
+                collapsed[lookup[key(class_labels[truth])], lookup[key(class_labels[guess])]] += matrix[truth, guess]
+        total = collapsed.sum()
+        return round(float(collapsed.trace() / total), 4) if total else 0.0
+
+    return {
+        "actual_versus_imagined": score(lambda label: "actual" if label.startswith("actual") else "imagined"),
+        "which_movement": score(lambda label: label.removeprefix("actual_").removeprefix("imagined_")),
+    }
+
+
+def train(data_dir: Path, model_path: Path, epochs_to_train: int = 100, batch_size: int = 64, seed: int = 7, learning_rate: float = 1e-3, weight_decay: float = 1e-4, bands: int = 4, spatial_filters: int = 8, task: str = "all_actions", normalization: str = "global_channel", align: bool = False, patience: int = 15) -> dict:
     random.seed(seed)
     np.random.seed(seed)
     torch.manual_seed(seed)
@@ -139,6 +169,8 @@ def train(data_dir: Path, model_path: Path, epochs_to_train: int = 100, batch_si
         raise RuntimeError("CUDA GPU is required for FBCNet training. Install a CUDA-enabled PyTorch build and verify it with `python -c \"import torch; print(torch.cuda.is_available())\"`.")
     data = np.load(data_dir / "epochs.npz")
     epochs, labels = data["epochs"], data["labels"]
+    if align:
+        epochs = align_by_subject(epochs, subject_ids(data_dir / "manifest.csv", len(epochs)))
     source_splits = indices_by_split(data_dir / "manifest.csv", data_dir / "subject_splits.json")
     dataset_labels = labels_for(data_dir)
     epoch_source_labels = labels.copy()  # What the dataset itself calls each epoch, before the task projects it.
@@ -181,17 +213,18 @@ def train(data_dir: Path, model_path: Path, epochs_to_train: int = 100, batch_si
             best_accuracy, best_state, stale_epochs = validation_accuracy, {key: value.detach().cpu().clone() for key, value in model.state_dict().items()}, 0
         else:
             stale_epochs += 1
-            if stale_epochs == 15:
+            if patience and stale_epochs >= patience:
                 break
+    last_epoch_accuracy, last_epoch_loss, _ = evaluate(model, loaders["test"], device, classes, loss_function)
     model.load_state_dict(best_state)
     test_accuracy, test_loss, matrix = evaluate(model, loaders["test"], device, classes, loss_function)
     by_source_label = accuracy_by_source_label(model, loaders["test"], device, labels[splits["test"]], epoch_source_labels[splits["test"]], dataset_labels)
     model_path.parent.mkdir(exist_ok=True)
-    torch.save({"state_dict": model.state_dict(), "channels": epochs.shape[1], "samples": epochs.shape[2], "normalization": normalization, "normalization_mean": mean, "normalization_std": std, "labels": class_labels, "architecture": {"bands": bands, "spatial_filters": spatial_filters}}, model_path)
+    torch.save({"state_dict": model.state_dict(), "channels": epochs.shape[1], "samples": epochs.shape[2], "normalization": normalization, "normalization_mean": mean, "normalization_std": std, "labels": class_labels, "alignment": "euclidean" if align else None, "architecture": {"bands": bands, "spatial_filters": spatial_filters}}, model_path)
     preprocessing_path = data_dir / "preprocessing.json"
     preprocessing = json.loads(preprocessing_path.read_text(encoding="utf-8")) if preprocessing_path.exists() else {"bandpass_hz": [8, 30], "epoch_seconds": [0.5, 3.5], "reference": "average"}
     report = {"model": model_path.stem, "task": task, "device": device_details, "parameters": sum(parameter.numel() for parameter in model.parameters()), "best_validation_accuracy": best_accuracy, "test_loss": test_loss, "test_accuracy": test_accuracy, "test_confusion_matrix": matrix.tolist(),        "test_per_class_accuracy": {class_labels[index]: matrix[index, index] / matrix[index].sum() for index in range(classes)},
-        "test_accuracy_by_source_label": by_source_label, "labels": class_labels, "hyperparameters": {"epochs": epochs_to_train, "batch_size": batch_size, "learning_rate": learning_rate, "weight_decay": weight_decay, "bands": bands, "spatial_filters": spatial_filters, "seed": seed, "normalization": normalization}, "split_epoch_counts": {split: len(indexes) for split, indexes in splits.items()}, "split_class_counts": split_class_counts, "training_history": history, "preprocessing": preprocessing}
+        "last_epoch_test_accuracy": last_epoch_accuracy, "last_epoch_test_loss": last_epoch_loss, "epochs_ran": len(history), "test_accuracy_by_source_label": by_source_label, "test_grouped_accuracy": grouped_accuracy(matrix, class_labels) if task == "all_actions" and classes == 8 else {}, "labels": class_labels, "hyperparameters": {"epochs": epochs_to_train, "batch_size": batch_size, "learning_rate": learning_rate, "weight_decay": weight_decay, "bands": bands, "spatial_filters": spatial_filters, "seed": seed, "normalization": normalization, "alignment": "euclidean" if align else None}, "split_epoch_counts": {split: len(indexes) for split, indexes in splits.items()}, "split_class_counts": split_class_counts, "training_history": history, "preprocessing": preprocessing}
     model_path.with_suffix(".json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     return report
 
@@ -209,8 +242,10 @@ def main() -> None:
     parser.add_argument("--spatial-filters", type=int, default=8)
     parser.add_argument("--task", choices=TASKS, default="all_actions")
     parser.add_argument("--normalization", choices=("global_channel", "epoch_channel"), default="global_channel")
+    parser.add_argument("--align", action="store_true", help="Euclidean-align each subject before training.")
+    parser.add_argument("--patience", type=int, default=15, help="Stop after this many epochs without a validation gain. 0 runs every epoch.")
     args = parser.parse_args()
-    report = train(args.data_dir, args.model_path, args.epochs, args.batch_size, args.seed, args.learning_rate, args.weight_decay, args.bands, args.spatial_filters, args.task, args.normalization)
+    report = train(args.data_dir, args.model_path, args.epochs, args.batch_size, args.seed, args.learning_rate, args.weight_decay, args.bands, args.spatial_filters, args.task, args.normalization, args.align, args.patience)
     print(json.dumps(report, indent=2))
 
 

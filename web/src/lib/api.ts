@@ -70,7 +70,7 @@ export interface ClassificationReport {
   model: string;
   reason_code: "no_model" | "no_annotations" | "montage_mismatch" | "trial_window" | "unknown" | null;
   reason: string | null;
-  predicted_label: "left_hand" | "right_hand" | null;
+  predicted_label: string | null;
   probabilities: Record<string, number>;
   vote_counts: Record<string, number>;
   agreement: number | null;
@@ -105,7 +105,7 @@ export interface ValidationReport {
 export interface HumanReview {
   action: ReviewAction;
   reviewer_comment: string;
-  approved_label: "left_hand" | "right_hand" | "uncertain";
+  approved_label: string;
   created_at: string;
 }
 
@@ -219,7 +219,7 @@ export async function getSignalPreview(jobId: string, signal?: AbortSignal): Pro
 /** POST /jobs/{job_id}/review -- the reviewer's decision, recorded next to the policy verdict. */
 export async function recordReview(
   jobId: string,
-  payload: { action: ReviewAction; reviewer_comment: string; approved_label?: "left_hand" | "right_hand" },
+  payload: { action: ReviewAction; reviewer_comment: string; approved_label?: string },
 ): Promise<JobReport> {
   const response = await fetch(`/jobs/${encodeURIComponent(jobId)}/review`, {
     method: "POST",

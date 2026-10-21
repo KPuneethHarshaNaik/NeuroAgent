@@ -29,13 +29,13 @@ import mne
 import numpy as np
 
 from backend.schemas import CalibrationInfo, ClassificationReport, FailureCode
+from training.align import euclidean_align
 
 DEFAULT_MODEL_PATH = Path("models/fbcnet_v1.pt")
 TRAINING_SAMPLING_RATE_HZ = 160.0
 TRAINING_BANDPASS_HZ = (8.0, 30.0)
 TRAINING_EPOCH_SECONDS = (0.5, 3.5)
 TRAINING_EVENT_IDS = {"T1": 0, "T2": 1}  # Mirrors training.prepare_dataset.EVENT_IDS.
-SUPPORTED_LABELS = ("left_hand", "right_hand")
 LOW_AGREEMENT = 0.6
 MINIMUM_TRIALS = 5
 
@@ -68,6 +68,7 @@ class Classifier:
     normalization_mean: np.ndarray
     normalization_std: np.ndarray
     calibration: Calibration | None = None
+    alignment: str | None = None
 
 
 _cache: dict[Path, tuple[Classifier | None, str | None]] = {}
@@ -117,9 +118,16 @@ def _read_checkpoint(path: Path) -> tuple[Classifier | None, str | None]:
         # weights_only=False is required: the checkpoint also carries NumPy normalization arrays.
         bundle = torch.load(path, map_location="cpu", weights_only=False)
         labels = {int(index): str(label) for index, label in bundle["labels"].items()}
-        if sorted(labels.values()) != sorted(SUPPORTED_LABELS):
-            return None, f"{path} does not predict {SUPPORTED_LABELS}."
-        model = FBCNet(channels=int(bundle["channels"]), samples=int(bundle["samples"]))
+        if not labels:
+            return None, f"{path} has no class labels."
+        architecture = bundle.get("architecture") or {}
+        model = FBCNet(
+            channels=int(bundle["channels"]),
+            samples=int(bundle["samples"]),
+            classes=len(labels),
+            bands=int(architecture.get("bands", 4)),
+            spatial_filters=int(architecture.get("spatial_filters", 8)),
+        )
         model.load_state_dict(bundle["state_dict"])
         model.eval()
         classifier = Classifier(
@@ -130,6 +138,7 @@ def _read_checkpoint(path: Path) -> tuple[Classifier | None, str | None]:
             normalization_mean=np.asarray(bundle["normalization_mean"]),
             normalization_std=np.asarray(bundle["normalization_std"]),
             calibration=_read_calibration(path),
+            alignment=bundle.get("alignment") or None,
         )
     except Exception as exc:  # A corrupt checkpoint must not fail the job.
         return None, f"{path} could not be loaded: {type(exc).__name__}."
@@ -191,6 +200,8 @@ def classify(raw: mne.io.BaseRaw, path: Path | None = None) -> ClassificationRep
 
     calibration = classifier.calibration
     torch = _torch()
+    if classifier.alignment == "euclidean":
+        data = euclidean_align(data)
     normalized = (data - classifier.normalization_mean) / classifier.normalization_std.clip(1e-6)
     with torch.no_grad():
         logits = classifier.model(torch.from_numpy(normalized).unsqueeze(1))

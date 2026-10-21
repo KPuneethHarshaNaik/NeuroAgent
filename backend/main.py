@@ -21,7 +21,7 @@ from backend.evidence import PIPELINE_VERSION, build_evidence
 from backend.feedback import save_reviewer_feedback
 from backend.graph import RunContext, decision_node, prediction_node, report_node, signal_node, stream_pipeline, validation_node
 from backend.policy import POLICY_VERSION, PolicyOutcome, PolicyThresholds, RecheckState
-from backend.schemas import AgentUpdate, ClassificationReport, GateResult, HumanReview, HumanReviewRequest, JobReport, LiveJobStatus, QualityReport, ValidationReport
+from backend.schemas import AgentUpdate, ClassificationReport, GateResult, HumanReview, HumanReviewRequest, JobReport, KNOWN_ACTION_LABELS, LiveJobStatus, QualityReport, ValidationReport
 
 app = FastAPI(title="NeuroAgent", version=PIPELINE_VERSION)
 RUNTIME_DIR = Path(os.getenv("NEUROAGENT_RUNTIME_DIR", "runtime"))
@@ -287,8 +287,8 @@ def review_job(job_id: str, request: HumanReviewRequest) -> JobReport:
     elif request.action == "mark_uncertain":
         label = "uncertain"
     else:
-        if request.approved_label not in {"left_hand", "right_hand"}:
-            raise HTTPException(422, "An override must specify left_hand or right_hand.")
+        if request.approved_label not in KNOWN_ACTION_LABELS:
+            raise HTTPException(422, "An override must name one of the actions this model can classify.")
         label = request.approved_label
     report.human_review = HumanReview(
         action=request.action,

@@ -9,18 +9,18 @@ type Props = {
 };
 
 const TONE: Record<string, string> = {
-  idle: "text-muted",
-  working: "text-accent",
-  done: "text-ink",
-  failed: "text-accent",
+  idle: "text-faint",
+  working: "text-cyan",
+  done: "text-emerald",
+  failed: "text-rose",
 };
 
 export function EvidencePanel({ latest, gates }: Props) {
   const [open, setOpen] = useState<string | null>(null);
 
   return (
-    <section className="surface" aria-labelledby="evidence-title">
-      <div className="flex items-baseline justify-between gap-4 border-b border-line px-4 py-3">
+    <section className="glass rounded-[1.4rem]" aria-labelledby="evidence-title">
+      <div className="flex items-baseline justify-between gap-4 border-b border-white/8 px-5 py-4">
         <h2 id="evidence-title" className="text-[15px] font-medium tracking-tight">
           Evidence checks
         </h2>
@@ -30,14 +30,14 @@ export function EvidencePanel({ latest, gates }: Props) {
         </span>
       </div>
 
-      <ul className="divide-y divide-line" data-testid="evidence-list">
+      <ul className="divide-y divide-white/8" data-testid="evidence-list">
         {AGENT_ORDER.map((agent) => {
           const update = latest[agent];
           const state = update ? statusToState(update.status) : "idle";
           const findings = Object.entries(update?.findings ?? {});
           const expanded = open === agent;
           return (
-            <li key={agent} className="px-4 py-3">
+            <li key={agent} className="px-5 py-3.5">
               <button
                 type="button"
                 disabled={!update}
@@ -61,7 +61,7 @@ export function EvidencePanel({ latest, gates }: Props) {
               </button>
 
               {expanded ? (
-                <dl className="mt-2 space-y-1 border-l border-line pl-3" data-testid={`findings-${agent}`}>
+                <dl className="mt-2 space-y-1 border-l border-white/10 pl-3" data-testid={`findings-${agent}`}>
                   {findings.length ? (
                     findings.map(([key, value]) => (
                       <div key={key} className="grid grid-cols-[9rem_minmax(0,1fr)] gap-3">
@@ -80,12 +80,12 @@ export function EvidencePanel({ latest, gates }: Props) {
       </ul>
 
       {gates.length ? (
-        <div className="border-t border-line px-4 py-3" data-testid="evidence-gates">
+        <div className="border-t border-white/8 px-5 py-4" data-testid="evidence-gates">
           <p className="label-micro">Deterministic gates ({gates.filter((gate) => gate.passed).length}/{gates.length} passed)</p>
           <ul className="mt-2 space-y-1">
             {gates.map((gate) => (
               <li key={gate.name} className="grid grid-cols-[2.5rem_minmax(0,1fr)] gap-3">
-                <span className={`num text-[11px] ${gate.passed ? "text-muted" : "text-accent"}`}>{gate.passed ? "pass" : "fail"}</span>
+                <span className={`num text-[11px] ${gate.passed ? "text-emerald" : "text-rose"}`}>{gate.passed ? "pass" : "fail"}</span>
                 <span className="min-w-0">
                   <span className="num block text-[11.5px] text-ink">{gate.name}</span>
                   <span className="block text-[11.5px] text-muted">

@@ -1,50 +1,62 @@
 @import "tailwindcss";
 
 /*
-  NeuroAgent instrument palette. The five values below are the whole colour contract:
-    canvas   #07090B   text #ECEFEE   panel #12181C   accent #E4293F   muted #5C6570
-  Two derived neutrals are unavoidable in a dense panel layout -- a hairline to separate
-  rows without a drop shadow, and a recessed well for inputs and code. No other hues:
-  "done" is a settled neutral with a check, "failed" is the accent, "working" is the
-  accent animating. Colour carries state, not decoration.
+  NeuroAgent design system.
+
+  Colour carries meaning, not decoration:
+    bg / surface / line   the instrument: deep midnight, glass panels, hairlines
+    ink / muted           text
+    cyan                  the signal, and the right hand (C3, left hemisphere)
+    amber                 the left hand (C4, right hemisphere)
+    violet                the mesh glow and anything "uncertain / recheck"
+    emerald               a gate that passed, a verdict that accepted
+    rose                  a gate that failed, a refused input
 */
 @theme {
-  --color-canvas: #07090b;
-  --color-panel: #12181c;
-  --color-panel-well: #0d1215;
-  --color-line: #1e262c;
-  --color-ink: #ecefee;
-  --color-muted: #5c6570;
-  --color-accent: #e4293f;
+  --color-bg: #060a14;
+  --color-bg-deep: #03050b;
+  --color-surface: #0b1020;
+  --color-ink: #f4f6fb;
+  --color-muted: #8c94ab;
+  --color-faint: #5b6378;
+  --color-line: rgba(255, 255, 255, 0.08);
 
-  --font-sans: "Inter Tight", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --color-cyan: #5ee7f5;
+  --color-amber: #ffb454;
+  --color-violet: #8b7cff;
+  --color-emerald: #3ddc97;
+  --color-rose: #ff5c7a;
 
-  --radius-none: 0px;
+  --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-mono: "Geist Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
 }
 
-/* shadcn/ui reads these names, so the same palette drives its primitives too. */
+/* shadcn/ui primitives read these names. */
 :root {
-  --background: #07090b;
-  --foreground: #ecefee;
-  --card: #12181c;
-  --card-foreground: #ecefee;
-  --popover: #12181c;
-  --popover-foreground: #ecefee;
-  --primary: #e4293f;
-  --primary-foreground: #ecefee;
-  --secondary: #12181c;
-  --secondary-foreground: #ecefee;
-  --muted: #12181c;
-  --muted-foreground: #5c6570;
-  --accent: #12181c;
-  --accent-foreground: #ecefee;
-  --destructive: #e4293f;
-  --destructive-foreground: #ecefee;
-  --border: #1e262c;
-  --input: #1e262c;
-  --ring: #e4293f;
-  --radius: 0px;
+  --background: #060a14;
+  --foreground: #f4f6fb;
+  --card: #0b1020;
+  --card-foreground: #f4f6fb;
+  --popover: #0b1020;
+  --popover-foreground: #f4f6fb;
+  --primary: #f4f6fb;
+  --primary-foreground: #060a14;
+  --secondary: #0b1020;
+  --secondary-foreground: #f4f6fb;
+  --muted: #0b1020;
+  --muted-foreground: #8c94ab;
+  --accent: #10172a;
+  --accent-foreground: #f4f6fb;
+  --destructive: #ff5c7a;
+  --destructive-foreground: #f4f6fb;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.08);
+  --ring: #5ee7f5;
+  --radius: 1rem;
 }
 
 @theme inline {
@@ -72,29 +84,32 @@
   }
 
   html {
-    background: var(--color-canvas);
+    background: var(--color-bg);
     color-scheme: dark;
+    scroll-behavior: smooth;
   }
 
   body {
     margin: 0;
-    background: var(--color-canvas);
+    background: var(--color-bg);
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-size: 15px;
-    line-height: 1.5;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    font-feature-settings: "ss01", "cv11";
   }
 
   ::selection {
-    background: var(--color-accent);
+    background: rgba(94, 231, 245, 0.35);
     color: #fff;
   }
 
   :focus-visible {
-    outline: 2px solid var(--color-accent);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-cyan);
+    outline-offset: 3px;
+    border-radius: 4px;
   }
 
   button,
@@ -103,13 +118,74 @@
   textarea {
     font: inherit;
   }
-}
 
-@keyframes pulseBorder {
-  50% {
-    box-shadow: 0 0 0 4px rgba(228, 41, 63, 0.18);
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
   }
 }
+
+/* ---------- atmosphere ---------- */
+
+/* A fixed film-grain veil: the glass needs a little texture to read as material. */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  mix-blend-mode: soft-light;
+}
+
+/* The mesh glow behind the hero. Two orbs, placed off the content, never behind body text. */
+@utility mesh {
+  background:
+    radial-gradient(42rem 28rem at 78% 12%, rgba(94, 231, 245, 0.16), transparent 62%),
+    radial-gradient(36rem 30rem at 12% 85%, rgba(139, 124, 255, 0.18), transparent 60%),
+    radial-gradient(28rem 20rem at 55% 110%, rgba(255, 180, 84, 0.07), transparent 60%);
+}
+
+/* ---------- surfaces ---------- */
+
+/* Glass panel: a plate of frosted material with an inner highlight along its top edge. */
+@utility glass {
+  position: relative;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.025));
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 60px -30px rgba(0, 0, 0, 0.7);
+}
+
+/* The nested "tray" a glass plate sits in. */
+@utility tray {
+  background: rgba(255, 255, 255, 0.025);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+/* A recessed well: inputs, code, the pipeline canvas. */
+@utility well {
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+@utility hairline {
+  border-color: rgba(255, 255, 255, 0.08);
+}
+
+/* ---------- type ---------- */
 
 @utility num {
   font-family: var(--font-mono);
@@ -117,17 +193,243 @@
   letter-spacing: -0.01em;
 }
 
-/* A dense panel surface: a hairline box, never a rounded card with a drop shadow. */
-@utility surface {
-  background: var(--color-panel);
-  border: 1px solid var(--color-line);
+@utility display {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1;
 }
 
-/* Field labels read as small sans text, not shouty uppercase eyebrows. Mono is reserved for
-   values, ids and timestamps -- see the `num` utility. */
+/* The italic serif accent word inside a display line. */
+@utility accent-serif {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+  background: linear-gradient(92deg, #dffdff 0%, var(--color-cyan) 45%, var(--color-violet) 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 9999px;
+  padding: 0.3rem 0.75rem 0.3rem 0.55rem;
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
 @utility label-micro {
   font-size: 11.5px;
   font-weight: 500;
-  letter-spacing: 0.005em;
+  letter-spacing: 0.02em;
   color: var(--color-muted);
+}
+
+/* ---------- controls ---------- */
+
+@utility pill-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  border-radius: 9999px;
+  padding: 0.45rem 0.45rem 0.45rem 1.25rem;
+  font-size: 14px;
+  font-weight: 500;
+  color: #060a14;
+  background: #f4f6fb;
+  text-decoration: none;
+  transition:
+    transform 0.6s var(--ease-spring),
+    box-shadow 0.6s var(--ease-spring),
+    background 0.4s var(--ease-spring);
+  box-shadow: 0 10px 30px -12px rgba(94, 231, 245, 0.45);
+}
+.pill-primary:hover {
+  background: #ffffff;
+  box-shadow: 0 16px 40px -12px rgba(94, 231, 245, 0.6);
+}
+.pill-primary:active {
+  transform: scale(0.98);
+}
+.pill-primary .pill-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9999px;
+  background: rgba(6, 10, 20, 0.08);
+  transition: transform 0.6s var(--ease-spring);
+}
+.pill-primary:hover .pill-icon {
+  transform: translate(2px, -1px) scale(1.05);
+}
+
+@utility pill-ghost {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-radius: 9999px;
+  padding: 0.7rem 1.25rem;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-ink);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  text-decoration: none;
+  transition:
+    background 0.5s var(--ease-spring),
+    border-color 0.5s var(--ease-spring),
+    transform 0.6s var(--ease-spring);
+}
+.pill-ghost:hover {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+.pill-ghost:active {
+  transform: scale(0.98);
+}
+
+@utility field {
+  width: 100%;
+  border-radius: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  font-size: 13.5px;
+  color: var(--color-ink);
+  background: rgba(0, 0, 0, 0.35);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.5);
+  transition: border-color 0.4s var(--ease-spring);
+}
+.field:hover {
+  border-color: rgba(255, 255, 255, 0.16);
+}
+.field:focus {
+  outline: none;
+  border-color: rgba(94, 231, 245, 0.6);
+}
+
+/* ---------- motion ---------- */
+
+/* Scroll entry: a heavy fade-up that resolves from a blur. Opt-in via data-in="true". */
+@utility reveal {
+  opacity: 0;
+  transform: translateY(22px);
+  filter: blur(6px);
+  transition:
+    opacity 0.9s var(--ease-out-expo),
+    transform 0.9s var(--ease-out-expo),
+    filter 0.9s var(--ease-out-expo);
+  will-change: opacity, transform, filter;
+}
+.reveal[data-in="true"] {
+  opacity: 1;
+  transform: translateY(0);
+  filter: blur(0);
+}
+@media (prefers-reduced-motion: reduce) {
+  .reveal {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) rotate(-1deg);
+  }
+}
+
+@keyframes pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(94, 231, 245, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(94, 231, 245, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(94, 231, 245, 0);
+  }
+}
+
+@keyframes glow-working {
+  0%,
+  100% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 0 1px rgba(94, 231, 245, 0.35),
+      0 0 24px -6px rgba(94, 231, 245, 0.5);
+  }
+  50% {
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.08),
+      0 0 0 1px rgba(94, 231, 245, 0.7),
+      0 0 36px -4px rgba(94, 231, 245, 0.8);
+  }
+}
+
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: 200% center;
+  }
+}
+
+.animate-float {
+  animation: float 7s var(--ease-spring) infinite;
+}
+.animate-pulse-ring {
+  animation: pulse-ring 1.8s ease-out infinite;
+}
+.animate-glow-working {
+  animation: glow-working 1.6s ease-in-out infinite;
+}
+.animate-dash {
+  animation: dash-flow 1.2s linear infinite;
+}
+
+/* A live dot: emerald when the backend answers, rose when it does not. */
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--color-emerald);
+  box-shadow: 0 0 0 3px rgba(61, 220, 151, 0.18);
+}
+.live-dot[data-state="down"] {
+  background: var(--color-rose);
+  box-shadow: 0 0 0 3px rgba(255, 92, 122, 0.18);
+}
+.live-dot[data-state="loading"] {
+  background: var(--color-muted);
+  box-shadow: 0 0 0 3px rgba(140, 148, 171, 0.18);
+}
+
+/* The thin scrollbar inside code wells. */
+.well-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+.well-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 9999px;
 }

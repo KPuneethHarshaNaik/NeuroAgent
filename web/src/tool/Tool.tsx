@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { AGENT_ORDER, getHealth, type AgentUpdate, type Health } from "@/lib/api";
+import { SiteNav, type NavHealth } from "@/components/SiteNav";
+import { AGENT_ORDER, getHealth, type AgentUpdate } from "@/lib/api";
 import { EvidencePanel } from "@/tool/EvidencePanel";
 import { PipelinePanel } from "@/tool/PipelinePanel";
 import { ReviewBrief } from "@/tool/ReviewBrief";
@@ -10,15 +11,15 @@ import { useLiveJob } from "@/tool/useLiveJob";
 
 export function Tool() {
   const job = useLiveJob();
-  const [health, setHealth] = useState<Health | null>(null);
+  const [health, setHealth] = useState<NavHealth>({ state: "loading" });
   const [reducedMotion, setReducedMotion] = useState(false);
   const [resumedFrom, setResumedFrom] = useState<string | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     getHealth(controller.signal)
-      .then(setHealth)
-      .catch(() => setHealth(null));
+      .then((value) => setHealth({ state: "ready", pipeline: value.pipeline_version, policy: value.policy_version }))
+      .catch(() => setHealth({ state: "unreachable" }));
     return () => controller.abort();
   }, []);
 
@@ -67,36 +68,21 @@ export function Tool() {
   })();
 
   return (
-    <div className="min-h-screen">
-      <header className="sticky top-0 z-30 border-b border-line bg-canvas/90 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-[1560px] items-center justify-between gap-6 px-5">
-          <a href="/" className="no-underline">
-            <span className="text-[15px] font-semibold tracking-tight text-ink">NeuroAgent</span>
-          </a>
-          <nav aria-label="Workspace" className="hidden items-baseline gap-3 sm:flex">
-            <span className="text-[12.5px] text-ink">Review workspace</span>
-            <span className="text-[12.5px] text-muted">Motor imagery</span>
-          </nav>
-          <div className="flex items-baseline gap-5">
-            <span className="num hidden text-[11px] text-muted md:inline" data-testid="tool-health">
-              {health ? `pipeline ${health.pipeline_version} · policy ${health.policy_version}` : "backend unreachable"}
-            </span>
-            <a href="/" className="text-[12.5px] text-muted no-underline hover:text-ink">
-              About
-            </a>
-          </div>
-        </div>
-      </header>
+    <div className="grain mesh min-h-screen">
+      <SiteNav health={health} active="tool" />
 
-      <main className="mx-auto max-w-[1560px] px-5 py-5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-          <div className="flex items-baseline gap-3">
-            <h1 className="text-[19px] font-medium tracking-tight">Recording review</h1>
-            {resumedFrom ? (
-              <span className="num text-[11px] text-muted" data-testid="resumed-job">
-                resumed from ?job={resumedFrom.slice(0, 8)}…
-              </span>
-            ) : null}
+      <main className="mx-auto max-w-[1280px] px-4 pt-28 pb-16 sm:px-5">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div>
+            <p className="eyebrow">Review workspace</p>
+            <div className="mt-4 flex flex-wrap items-baseline gap-3">
+              <h1 className="display text-[34px] sm:text-[42px]">Recording review</h1>
+              {resumedFrom ? (
+                <span className="num text-[11px] text-muted" data-testid="resumed-job">
+                  resumed · {resumedFrom.slice(0, 8)}
+                </span>
+              ) : null}
+            </div>
           </div>
           <p className="num text-[11px] text-muted" role="status" data-testid="job-status">
             {status}
@@ -116,7 +102,7 @@ export function Tool() {
           </div>
         </div>
 
-        <footer className="mt-6 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-line pt-4">
+        <footer className="mt-8 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 border-t border-white/8 pt-5">
           <p className="max-w-2xl text-[12px] leading-relaxed text-muted">
             Agents provide evidence. The automated verdict and the reviewer's decision are stored separately — the policy
             verdict is never rewritten by a review.
