@@ -1,0 +1,353 @@
+{
+  "name": "NeuroAgent Compose Demo",
+  "nodes": [
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "s1",
+              "name": "job_id",
+              "value": "={{ $json.body.job_id }}",
+              "type": "string"
+            },
+            {
+              "id": "s2",
+              "name": "backend_url",
+              "value": "http://api:8015",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a5ff92be-c402-44db-89b6-d28984145c17",
+      "name": "Job Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        -1376,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Job Input').first().json.backend_url }}/internal/validate",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"job_id\": \"{{ $('Job Input').first().json.job_id }}\"\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "9ba0eb00-99e7-4954-b0eb-f322b6ddda9d",
+      "name": "Validation Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -1152,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c1",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "valid",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "2fbe791b-2656-44d3-b34f-6bba8d9fd59a",
+      "name": "Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -928,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Job Input').first().json.backend_url }}/internal/signal",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"job_id\": \"{{ $('Job Input').first().json.job_id }}\"\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "3e6734f4-5f68-4afc-af6d-5eec0c360d3b",
+      "name": "Signal Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -704,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 1
+          },
+          "conditions": [
+            {
+              "id": "c2",
+              "leftValue": "={{ $json.status }}",
+              "rightValue": "ok",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "bbfe4812-fd4a-4cc0-b97a-89b46d168071",
+      "name": "Signal OK?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        -480,
+        368
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Job Input').first().json.backend_url }}/internal/predict",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"job_id\": \"{{ $('Job Input').first().json.job_id }}\"\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "c89d0b4c-7774-4ea5-9f8b-0ba44978d77d",
+      "name": "Prediction Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -256,
+        288
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Gathers the outputs of every agent that actually ran, so the Decision Agent\n// receives one combined payload. Agents that were skipped come through as null.\nconst jobId = $('Job Input').first().json.job_id;\nconst pick = (node, key) => {\n  if (!$(node).isExecuted) return null;\n  const v = $(node).first().json[key];\n  return v === undefined ? null : v;\n};\n\nreturn [{\n  json: {\n    job_id: jobId,\n    validation_report: pick('Validation Agent', 'validation_report'),\n    quality_report: pick('Signal Agent', 'quality_report'),\n    classification_report: pick('Prediction Agent', 'classification_report')\n  }\n}];"
+      },
+      "id": "e89387e9-3097-4b58-a4ef-ad723e6b537c",
+      "name": "Build Decision Input",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Job Input').first().json.backend_url }}/internal/decide",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "fcffbc19-d2af-411f-ac91-564b4690c40d",
+      "name": "Decision Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        192,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Job Input').first().json.backend_url }}/internal/report",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"job_id\": \"{{ $('Job Input').first().json.job_id }}\",\n  \"policy_outcome\": {{ JSON.stringify($json.policy_outcome ?? null) }}\n}",
+        "options": {
+          "timeout": 300000
+        }
+      },
+      "id": "3e29818d-bac4-4998-9615-df1bd8c6b0c9",
+      "name": "Report Agent",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        416,
+        432
+      ]
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "neuroagent-demo",
+        "options": {}
+      },
+      "id": "ef9dd3e9-bd24-4164-87fb-43a20e79ddb8",
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -1600,
+        432
+      ],
+      "webhookId": "e2000000-0000-4000-8000-000000000001"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Job Input": {
+      "main": [
+        [
+          {
+            "node": "Validation Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Validation Agent": {
+      "main": [
+        [
+          {
+            "node": "Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Valid?": {
+      "main": [
+        [
+          {
+            "node": "Signal Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Decision Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signal Agent": {
+      "main": [
+        [
+          {
+            "node": "Signal OK?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signal OK?": {
+      "main": [
+        [
+          {
+            "node": "Prediction Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Decision Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prediction Agent": {
+      "main": [
+        [
+          {
+            "node": "Build Decision Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Decision Input": {
+      "main": [
+        [
+          {
+            "node": "Decision Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Decision Agent": {
+      "main": [
+        [
+          {
+            "node": "Report Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Job Input",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "nodeGroups": [],
+  "id": "NeuroAgentCompose",
+  "tags": []
+}

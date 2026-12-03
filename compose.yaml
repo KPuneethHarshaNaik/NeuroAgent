@@ -1,0 +1,46 @@
+name: neuroagent-demo
+services:
+  n8n:
+    image: n8nio/n8n:2.40.6
+    entrypoint: ["/bin/sh", "-ec"]
+    command:
+      - |
+        if [ ! -f /home/node/.n8n/.neuroagent-initialized ]; then
+          n8n import:workflow --input=/bootstrap/workflow.json
+          n8n publish:workflow --id=NeuroAgentCompose
+          touch /home/node/.n8n/.neuroagent-initialized
+        fi
+        exec n8n start
+    environment:
+      N8N_PORT: "5678"
+      N8N_EDITOR_BASE_URL: http://localhost:6061
+      N8N_DIAGNOSTICS_ENABLED: "false"
+    ports: ["127.0.0.1:6061:5678"]
+    volumes:
+      - n8n-data:/home/node/.n8n
+      - ./deploy/workflow.json:/bootstrap/workflow.json:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5678/healthz/readiness').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 36
+  api:
+    build: .
+    environment:
+      N8N_WEBHOOK_URL: http://n8n:5678/webhook/neuroagent-demo
+    ports: ["127.0.0.1:8016:8015"]
+    depends_on:
+      n8n:
+        condition: service_healthy
+    volumes:
+      - runtime:/app/runtime
+      - jobs:/app/jobs
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://127.0.0.1:8015/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+volumes:
+  n8n-data:
+  runtime:
+  jobs:

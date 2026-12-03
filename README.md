@@ -1,5 +1,7 @@
 # NeuroAgent
 
+**Team Docker demo:** Run `docker compose up -d --build --wait` from this directory, then open [the console](http://127.0.0.1:8016/app/) and upload `deploy/S001R04.edf`. See the [Docker demo guide](deploy/README.md) for workflow setup, verification and storage.
+
 NeuroAgent is an EEG motor-imagination review pipeline. A recording is uploaded, five bounded agents read it in order (validation, signal, prediction, decision, report), a fixed deterministic policy authorizes the verdict, and a human reviewer records a separate decision that never overwrites the automated one. Every number in the report is traceable to the stage that produced it.
 
 The backend is FastAPI. The frontend is now a single React 19 + Vite + Tailwind v4 app that builds into `frontend/` and is served by the API itself at `/` (landing) and `/app/` (the review workspace). The old vanilla tool is parked at `/legacy/` until the React tool is verified in its place.

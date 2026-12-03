@@ -17,9 +17,12 @@ data/
 eeg-motor-movementimagery-dataset-1.0.0/
 dataset_2/
 *.edf
+!deploy/S001R04.edf
 *.zip
 *.pdf
-models/
+models/*
+!models/fbcnet_v1.pt
+!models/fbcnet_v1_calibration.json
 .env
 
 # Local lockfile + local reviewer doc: not part of the shipped repo.

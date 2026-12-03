@@ -1,0 +1,51 @@
+{
+  "model": "fbcnet_v1",
+  "method": "temperature_scaling",
+  "temperature": 1.6995,
+  "fit_on": "validation",
+  "evaluated_on": "test",
+  "before": {
+    "accuracy": 0.6102,
+    "expected_calibration_error": 0.1226,
+    "brier_score": 0.521,
+    "mean_confidence": 0.7225,
+    "n": 708
+  },
+  "after": {
+    "accuracy": 0.6102,
+    "expected_calibration_error": 0.0785,
+    "brier_score": 0.4944,
+    "mean_confidence": 0.6548,
+    "n": 708
+  },
+  "confidence_discriminative": true,
+  "discrimination": {
+    "base_rate": 0.6102,
+    "top_quartile_accuracy": 0.7119,
+    "gain": 0.1017
+  },
+  "discrimination_rule": "top-quartile accuracy must exceed the base rate by >= 0.1",
+  "reliability_bands": [
+    {
+      "band": "low",
+      "min_probability": 0.0,
+      "max_probability": 0.55,
+      "n": 144,
+      "observed_accuracy": 0.5972
+    },
+    {
+      "band": "medium",
+      "min_probability": 0.55,
+      "max_probability": 0.65,
+      "n": 276,
+      "observed_accuracy": 0.5797
+    },
+    {
+      "band": "high",
+      "min_probability": 0.65,
+      "max_probability": 1.01,
+      "n": 288,
+      "observed_accuracy": 0.6458
+    }
+  ]
+}

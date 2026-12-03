@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!requirements.txt
+!backend/
+!backend/*.py
+!training/
+!training/*.py
+!frontend/
+!frontend/**
+!models/
+!models/fbcnet_v1.pt
+!models/fbcnet_v1_calibration.json
