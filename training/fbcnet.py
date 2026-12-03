@@ -18,6 +18,19 @@ class FBCNet(nn.Module):
 
     def forward(self, inputs: torch.Tensor) -> torch.Tensor:
         features = self.batch_norm(self.spatial(self.filter_bank(inputs)))
+        return self._classify_features(features)
+
+    def inference_logits(self, inputs: torch.Tensor) -> torch.Tensor:
+        """Project electrodes first so temporal filters run on fewer signals."""
+        spatial = self.spatial.weight[:, 0, :, 0]
+        projected = spatial @ inputs[:, 0]
+        kernels = self.filter_bank.weight[:, :, 0].repeat_interleave(
+            spatial.shape[0] // self.filter_bank.out_channels, dim=0
+        )
+        filtered = nn.functional.conv1d(projected, kernels, padding=kernels.shape[-1] // 2, groups=len(kernels))
+        return self._classify_features(self.batch_norm(filtered.unsqueeze(2)))
+
+    def _classify_features(self, features: torch.Tensor) -> torch.Tensor:
         usable = (features.shape[-1] // self.stride) * self.stride
         # Log-variance: standard FBCSP feature — linearises the power feature space.
         features = features[..., :usable].reshape(features.shape[0], features.shape[1], -1, self.stride).var(dim=-1).clamp(min=1e-6).log()

@@ -1,5 +1,32 @@
 @import "tailwindcss";
 
+.recording-cover {
+  background-color: #10243a;
+  background-image: linear-gradient(90deg, #88c4dc0d 1px, transparent 1px),
+                    linear-gradient(#88c4dc0d 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+.review-desk {
+  background: #091320;
+}
+.review-desk section.glass {
+  background: #1c3045;
+  border: 1px solid #486079;
+  box-shadow: 0 4px 14px rgb(0 0 0 / 18%);
+  --color-muted: #b7c7d6;
+  --color-faint: #a4b8ca;
+}
+.console-viewer {
+  background: #16283a;
+  border: 1px solid #486079;
+  border-radius: 12px;
+}
+.review-desk .console-viewer section.glass {
+  border-width: 1px 0 0;
+  border-radius: 0 0 12px 12px;
+  box-shadow: none;
+}
+
 /*
   NeuroAgent design system.
 

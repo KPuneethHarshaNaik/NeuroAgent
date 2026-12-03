@@ -198,7 +198,7 @@ export function getHealth(signal?: AbortSignal): Promise<Health> {
 export async function createLiveJob(file: File, signal?: AbortSignal): Promise<LiveJobStatus> {
   const body = new FormData();
   body.append("file", file);
-  const response = await fetch("/live-jobs", { method: "POST", body, signal });
+  const response = await fetch("/demo/live-jobs", { method: "POST", body, signal });
   if (!response.ok) await readError(response);
   return (await response.json()) as LiveJobStatus;
 }

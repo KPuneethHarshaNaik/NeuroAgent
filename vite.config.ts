@@ -32,6 +32,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     proxy: {
+      "/demo": "http://127.0.0.1:8015",
       "/health": "http://127.0.0.1:8000",
       "/live-jobs": "http://127.0.0.1:8000",
       "/jobs": "http://127.0.0.1:8000",

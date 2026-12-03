@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Reveal } from "@/components/Reveal";
 import { SiteNav, type NavHealth } from "@/components/SiteNav";
 import { SampleBrief } from "@/landing/SampleBrief";
@@ -7,7 +7,6 @@ import { POLICY_THRESHOLDS, SAMPLE_CALIBRATION, SAMPLE_VERDICT } from "@/landing
 import { getHealth, type Health } from "@/lib/api";
 import { verdictTone } from "@/lib/tone";
 
-const HeroScene = lazy(() => import("@/landing/HeroScene").then((module) => ({ default: module.HeroScene })));
 
 const PRECEDENCE = [
   ["Invalid input", "Reject it"],
@@ -26,12 +25,7 @@ export function Landing() {
     <div className="grain min-h-screen">
       <SiteNav health={health} active="home" />
 
-      <section className="mesh relative min-h-[100dvh] overflow-hidden">
-        <div className="pointer-events-none absolute inset-0 opacity-80">
-          <Suspense fallback={null}>
-            <HeroScene />
-          </Suspense>
-        </div>
+      <section className="recording-cover relative overflow-hidden">
         <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-bg to-transparent" />
 
         <div className="relative mx-auto grid max-w-[1120px] items-center gap-16 px-5 pt-36 pb-24 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.85fr)] lg:pt-44 lg:pb-32">
@@ -41,23 +35,22 @@ export function Landing() {
               Motor imagery · human reviewed
             </p>
             <h1 className="display mt-6 text-[46px] sm:text-[68px] lg:text-[76px]">
-              See which hand
+              Read the signal.
               <br />
-              the brain <span className="accent-serif">imagined.</span>
+              <span className="accent-serif">Review the evidence.</span>
             </h1>
             <p className="mt-6 max-w-md text-[16px] leading-relaxed text-muted">
-              Five stages read one EEG recording. A fixed policy writes the verdict. A reviewer records the final call —
-              and that call never overwrites the machine’s.
+              Upload a motor-imagery recording to inspect its signal quality, compare left- and right-hand predictions, and record your review.
             </p>
             <div className="mt-9 flex flex-wrap items-center gap-3">
               <a href="/app/" className="pill-primary">
-                Open the tool
+                Review a recording
                 <span className="pill-icon" aria-hidden="true">
                   <Arrow />
                 </span>
               </a>
               <a href="#pipeline" className="pill-ghost">
-                How a verdict is fixed
+                Explore the pipeline
               </a>
             </div>
             <dl className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-white/8 pt-6">
@@ -67,7 +60,7 @@ export function Landing() {
             </dl>
           </div>
 
-          <aside className="animate-float motion-reduce:animate-none">
+          <aside>
             <div className="tray rounded-[1.75rem] p-1.5">
               <div className="glass rounded-[calc(1.75rem-0.375rem)] px-6 py-6">
                 <div className="flex items-center justify-between">

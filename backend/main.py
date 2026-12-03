@@ -212,6 +212,23 @@ async def create_job(file: UploadFile = File(...)) -> JobReport:
     return report
 
 
+@app.post("/demo/live-jobs", response_model=LiveJobStatus, status_code=202)
+async def create_demo_job(file: UploadFile = File(...)) -> LiveJobStatus:
+    """Demo uploads require n8n; only its stage callbacks advance the live report."""
+    if not N8N_WEBHOOK_URL:
+        raise HTTPException(503, "Set N8N_WEBHOOK_URL to the active demo workflow.")
+    job_id, _, _, _ = await save_upload(file)
+    state = LiveJobStatus(job_id=job_id, status="processing", agent_updates=[])
+    live_jobs[job_id] = state
+    try:
+        async with httpx.AsyncClient(timeout=N8N_HANDOFF_TIMEOUT_SECONDS) as client:
+            response = await client.post(N8N_WEBHOOK_URL, json={"job_id": job_id})
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "n8n did not acknowledge the demo upload. Check the workflow execution.") from exc
+    return state
+
+
 @app.post("/live-jobs", response_model=LiveJobStatus, status_code=202)
 async def create_live_job(file: UploadFile = File(...)) -> LiveJobStatus:
     """Start a job without making the reviewer wait for each agent to finish."""

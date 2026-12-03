@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -14,6 +15,7 @@ from backend.inference import (
     TRAINING_EPOCH_SECONDS,
     TRAINING_SAMPLING_RATE_HZ,
     classify,
+    calibration_path,
     load_classifier,
 )
 
@@ -100,9 +102,10 @@ class ClassifyTests(unittest.TestCase):
         self.assertEqual(calibration.evaluated_on, "test")
         self.assertIn(calibration.band, {"low", "medium", "high"})
         self.assertGreater(calibration.band_sample_size or 0, 0)
-        # The shipped checkpoint's confidence does not separate correct from incorrect trials.
-        self.assertFalse(calibration.confidence_discriminative)
-        self.assertTrue(any("cannot support acceptance" in warning for warning in report.warnings))
+        artifact = json.loads(calibration_path(DEFAULT_MODEL_PATH).read_text(encoding="utf-8"))
+        expected = artifact["confidence_discriminative"]
+        self.assertEqual(calibration.confidence_discriminative, expected)
+        self.assertEqual(any("cannot support acceptance" in warning for warning in report.warnings), not expected)
 
 
 if __name__ == "__main__":

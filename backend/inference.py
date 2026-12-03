@@ -204,7 +204,7 @@ def classify(raw: mne.io.BaseRaw, path: Path | None = None) -> ClassificationRep
         data = euclidean_align(data)
     normalized = (data - classifier.normalization_mean) / classifier.normalization_std.clip(1e-6)
     with torch.no_grad():
-        logits = classifier.model(torch.from_numpy(normalized).unsqueeze(1))
+        logits = classifier.model.inference_logits(torch.from_numpy(normalized).unsqueeze(1))
         # Temperature divides the logits, so it moves the probabilities but never the ranking.
         per_trial = torch.softmax(logits / (calibration.temperature if calibration else 1.0), dim=1).numpy()
     mean_probabilities = per_trial.mean(axis=0)

@@ -1,16 +1,18 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { SiteNav, type NavHealth } from "@/components/SiteNav";
 import { AGENT_ORDER, getHealth, type AgentUpdate } from "@/lib/api";
 import { EvidencePanel } from "@/tool/EvidencePanel";
 import { PipelinePanel } from "@/tool/PipelinePanel";
 import { ReviewBrief } from "@/tool/ReviewBrief";
-import { SignalLens } from "@/tool/SignalLens";
 import { UploadPanel } from "@/tool/UploadPanel";
-import { statusToState } from "@/tool/pipeline/geometry";
 import { useLiveJob } from "@/tool/useLiveJob";
 
 export function Tool() {
   const job = useLiveJob();
+  const [deliveredJob, setDeliveredJob] = useState<string | null>(null);
+  const onDelivered = useCallback(() => setDeliveredJob(job.jobId), [job.jobId]);
+  const finished = job.phase === "finished" && !!job.report;
+  const report = finished && job.jobId && deliveredJob === job.jobId ? job.report : null;
   const [health, setHealth] = useState<NavHealth>({ state: "loading" });
   const [reducedMotion, setReducedMotion] = useState(false);
   const [resumedFrom, setResumedFrom] = useState<string | null>(null);
@@ -47,36 +49,24 @@ export function Tool() {
     return map;
   }, [job.updates]);
 
-  const signalDone = useMemo(() => {
-    // Only try to read the cleaned-signal trace once the signal stage has actually settled.
-    // For built-in (in-process) jobs the signal stage never persists signal_cleaned_eeg.fif, so
-    // the trace endpoint 404s by design — the lens stays in its "waiting" state, which is the
-    // honest representation, rather than surfacing a 404 as if the request had failed.
-    const update = latest.signal;
-    if (!update) return false;
-    const state = statusToState(update.status);
-    if (state === "working") return false;
-    return true;
-  }, [latest]);
-
   const status = (() => {
     if (job.phase === "uploading") return "Uploading recording…";
     if (job.phase === "failed") return job.error ?? "Something went wrong.";
+    if (finished && !report) return "Delivering the packet to the Report Agent…";
     if (job.phase === "finished") return `Job ${job.jobId?.slice(0, 8)}… finished: ${job.report?.status ?? "—"}.`;
-    if (job.phase === "polling") return `Polling /live-jobs/${job.jobId?.slice(0, 8)}… every 450 ms (${job.updates.length} updates).`;
+    if (job.phase === "polling") return "Analyzing recording…";
     return job.jobId ? `Attached to ${job.jobId.slice(0, 8)}…` : "";
   })();
 
   return (
-    <div className="grain mesh min-h-screen">
+    <div className="review-desk min-h-screen">
       <SiteNav health={health} active="tool" />
 
       <main className="mx-auto max-w-[1280px] px-4 pt-28 pb-16 sm:px-5">
-        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
           <div>
-            <p className="eyebrow">Review workspace</p>
-            <div className="mt-4 flex flex-wrap items-baseline gap-3">
-              <h1 className="display text-[34px] sm:text-[42px]">Recording review</h1>
+            <div className="flex flex-wrap items-baseline gap-3">
+              <h1 className="text-3xl font-semibold tracking-tight">EEG console</h1>
               {resumedFrom ? (
                 <span className="num text-[11px] text-muted" data-testid="resumed-job">
                   resumed · {resumedFrom.slice(0, 8)}
@@ -84,21 +74,20 @@ export function Tool() {
               ) : null}
             </div>
           </div>
-          <p className="num text-[11px] text-muted" role="status" data-testid="job-status">
-            {status}
+          <p className="rounded-full bg-slate-800 px-4 py-2 text-sm text-slate-200" role="status" data-testid="job-status">
+            {report?.decision?.replaceAll("_", " ").toLowerCase() || status || "Awaiting recording"}
           </p>
         </div>
 
-        <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,20rem)_minmax(0,1fr)]">
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,19rem)_minmax(0,1fr)]">
           <div className="grid content-start gap-4">
-            <UploadPanel busy={job.phase === "uploading"} status={job.phase === "idle" ? "" : status} onSubmit={(file) => void job.start(file)} />
-            <EvidencePanel latest={latest} gates={job.report?.evidence?.gates ?? []} />
+            <UploadPanel busy={job.phase === "uploading" || job.phase === "polling"} status={job.phase === "idle" ? "" : status} onSubmit={(file) => void job.start(file)} />
+            {report && <EvidencePanel latest={latest} gates={report.evidence?.gates ?? []} />}
           </div>
 
-          <div className="grid content-start gap-4">
-            <PipelinePanel updates={job.updates} jobId={job.jobId} reducedMotion={reducedMotion} />
-            <SignalLens jobId={job.jobId} signalDone={signalDone} quality={job.report?.quality ?? null} />
-            <ReviewBrief jobId={job.jobId} report={job.report} />
+          <div className="grid min-w-0 content-start gap-4">
+            <PipelinePanel updates={job.updates} jobId={job.jobId} reducedMotion={reducedMotion} finished={finished} reveal={!!report} onDelivered={onDelivered} />
+            {report && <ReviewBrief key={job.jobId} jobId={job.jobId} report={report} />}
           </div>
         </div>
 

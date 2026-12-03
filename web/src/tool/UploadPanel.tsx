@@ -9,13 +9,11 @@ type Props = {
 /** Same contract as the vanilla form: multipart POST to /live-jobs, field name "file". */
 export function UploadPanel({ busy, status, onSubmit }: Props) {
   const inputRef = useRef<HTMLInputElement>(null);
-  const [name, setName] = useState<string | null>(null);
+  const [selected, setSelected] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
 
   const accept = (file: File | undefined) => {
-    if (!file) return;
-    setName(file.name);
-    onSubmit(file);
+    if (file && !busy) setSelected(file);
   };
 
   return (
@@ -29,8 +27,7 @@ export function UploadPanel({ busy, status, onSubmit }: Props) {
       <div className="px-5 py-5">
         <p className="text-[13px] leading-relaxed text-muted">
           An event-marked <span className="num">.edf</span>, <span className="num">.fif</span> or{" "}
-          <span className="num">.bdf</span> recording. The upload is stored unchanged and hashed before any stage reads
-          it.
+          <span className="num">.bdf</span> recording. Choose a file, then start analysis to follow its progress.
         </p>
 
         <label
@@ -59,14 +56,14 @@ export function UploadPanel({ busy, status, onSubmit }: Props) {
             data-testid="upload-input"
             onChange={(event) => accept(event.target.files?.[0])}
           />
-          <span className="truncate text-[13px]">{name ?? "Choose recording or drop it here"}</span>
+          <span className="truncate text-[13px]">{selected?.name ?? "Choose recording or drop it here"}</span>
           <span className="num shrink-0 text-[11px] text-muted">{busy ? "working…" : ".edf / .fif / .bdf"}</span>
         </label>
 
         <button
           type="button"
-          disabled={busy}
-          onClick={() => inputRef.current?.click()}
+          disabled={busy || !selected}
+          onClick={() => selected && onSubmit(selected)}
           className="pill-primary mt-4 w-full justify-center !px-5 !py-3 disabled:cursor-not-allowed disabled:opacity-50"
           data-testid="upload-submit"
         >
@@ -74,7 +71,7 @@ export function UploadPanel({ busy, status, onSubmit }: Props) {
         </button>
 
         <p className="mt-3 min-h-[18px] text-[12px] text-muted" role="status" data-testid="upload-status">
-          {status || "No recording loaded."}
+          {status || (selected ? "Ready to analyze." : "No recording loaded.")}
         </p>
       </div>
     </section>

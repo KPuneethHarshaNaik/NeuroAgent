@@ -149,8 +149,8 @@ export function useLiveJob() {
         updates: created.agent_updates,
         report: created.report,
       });
-      await poll(created.job_id);
-      if (timer.current === null) {
+      const current = await poll(created.job_id);
+      if (current?.status === "processing" && timer.current === null) {
         timer.current = window.setInterval(() => {
           void poll(created.job_id);
         }, POLL_INTERVAL_MS);
